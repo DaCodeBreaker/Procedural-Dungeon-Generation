@@ -1,0 +1,8 @@
+[
+{
+  "directory": "/home/reehan/Coding Shenanigans/OpenGLooop/dungeontest/build",
+  "command": "/usr/bin/g++  -I\"/home/reehan/Coding Shenanigans/OpenGLooop/dungeontest/dungeon\" -I\"/home/reehan/Coding Shenanigans/OpenGLooop/dungeontest/PRIVATE\" -I\"/home/reehan/Coding Shenanigans/OpenGLooop/dungeontest/include\" -g -o CMakeFiles/dungeon.dir/src/main.cpp.o -c \"/home/reehan/Coding Shenanigans/OpenGLooop/dungeontest/src/main.cpp\"",
+  "file": "/home/reehan/Coding Shenanigans/OpenGLooop/dungeontest/src/main.cpp",
+  "output": "CMakeFiles/dungeon.dir/src/main.cpp.o"
+}
+]
