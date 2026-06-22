@@ -1,1 +1,0 @@
-/usr/bin/g++ -g -Wl,--dependency-file=CMakeFiles/dungeon.dir/link.d CMakeFiles/dungeon.dir/src/main.cpp.o -o dungeon  /usr/lib/x86_64-linux-gnu/libSDL3.so.0.4.2
