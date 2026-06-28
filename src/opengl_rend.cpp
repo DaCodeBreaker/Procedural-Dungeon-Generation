@@ -1,6 +1,7 @@
 #include <glad/glad.h>
 #include <SDL3/SDL.h>
 #include <shader.h>
+#include <camera.h>
 #include <iostream>
 #include <cmath>
 
@@ -15,13 +16,14 @@
 
 #define WIDTH 800
 #define HEIGHT 600
-#define wallsize 20
+#define wallsize 30
 
-int cellrows=30;
-int cellcols=30;
+int cellrows=20;
+int cellcols=20;
 int rows_ (cellrows*2+1);
 int cols_ (cellcols*2+1);
-
+float radius=0.0f;
+bool collision_check(glm::vec3 camerapos,std::vector<std::vector<int>> &grid);
 int main(){
     SDL_Init(SDL_INIT_VIDEO);
 
@@ -55,60 +57,67 @@ int main(){
     float h=(float)wallsize/2.0f;
     float t=h*4.0f;
     float vertices[] = {
-    // back face (z = 0)
-    0.0f, 0.0f, 0.0f,
-    2*h,  0.0f, 0.0f,
-    2*h,  2*h,  0.0f,
-    2*h,  2*h,  0.0f,
-    0.0f, 2*h,  0.0f,
-    0.0f, 0.0f, 0.0f,
+    // ================= BACK (z = 0) — UV swapped (rotate 90°) =================
+    0.0f, 0.0f, 0.0f,   0.0f, 0.0f,     
+    2*h,  0.0f, 0.0f,   0.0f, 1.0f,
+    2*h,  2*h, 0.0f,    1.0f, 1.0f,
 
-    // front face (z = 2*t)
-    0.0f, 0.0f, 2*t,
-    2*h,  0.0f, 2*t,
-    2*h,  2*h,  2*t,
-    2*h,  2*h,  2*t,
-    0.0f, 2*h,  2*t,
-    0.0f, 0.0f, 2*t,
+    2*h,  2*h, 0.0f,    1.0f, 1.0f,
+    0.0f, 2*h, 0.0f,    1.0f, 0.0f,
+    0.0f, 0.0f, 0.0f,   0.0f, 0.0f,
 
-    // left face (x = 0)
-    0.0f, 2*h,  2*t,
-    0.0f, 2*h,  0.0f,
-    0.0f, 0.0f, 0.0f,
-    0.0f, 0.0f, 0.0f,
-    0.0f, 0.0f, 2*t,
-    0.0f, 2*h,  2*t,
+    // ================= FRONT (z = 2*t) — UV swapped (rotate 90°) =================
+     // ================= FRONT (z = 2*t) =================
+    0.0f, 0.0f, 2*t,    1.0f, 1.0f,
+    2*h,  0.0f, 2*t,    0.0f, 1.0f,
+    2*h,  2*h, 2*t,     0.0f, 0.0f,
 
-    // right face (x = 2*h)
-    2*h, 2*h,  2*t,
-    2*h, 2*h,  0.0f,
-    2*h, 0.0f, 0.0f,
-    2*h, 0.0f, 0.0f,
-    2*h, 0.0f, 2*t,
-    2*h, 2*h,  2*t,
+    2*h,  2*h, 2*t,     0.0f, 0.0f,
+    0.0f, 2*h, 2*t,     1.0f, 0.0f,
+    0.0f, 0.0f, 2*t,    1.0f, 1.0f,
 
-    // bottom face (y = 0)
-    0.0f, 0.0f, 0.0f,
-    2*h,  0.0f, 0.0f,
-    2*h,  0.0f, 2*t,
-    2*h,  0.0f, 2*t,
-    0.0f, 0.0f, 2*t,
-    0.0f, 0.0f, 0.0f,
+    // ================= LEFT (x = 0) =================
+    0.0f, 2*h, 2*t,     0.0f, 0.0f,
+    0.0f, 2*h, 0.0f,    0.0f, 1.0f,
+    0.0f, 0.0f, 0.0f,   1.0f, 1.0f,
 
-    // top face (y = 2*h)
-    0.0f, 2*h,  0.0f,
-    2*h,  2*h,  0.0f,
-    2*h,  2*h,  2*t,
-    2*h,  2*h,  2*t,
-    0.0f, 2*h,  2*t,
-    0.0f, 2*h,  0.0f
+    0.0f, 0.0f, 0.0f,   1.0f, 1.0f,
+    0.0f, 0.0f, 2*t,    1.0f, 0.0f,
+    0.0f, 2*h, 2*t,     0.0f, 0.0f,
+
+    // ================= RIGHT (x = 2*h) =================
+    2*h, 2*h, 2*t,      0.0f, 1.0f,
+    2*h, 2*h, 0.0f,     0.0f, 0.0f,
+    2*h, 0.0f, 0.0f,    1.0f, 0.0f,
+
+    2*h, 0.0f, 0.0f,    1.0f, 0.0f,
+    2*h, 0.0f, 2*t,     1.0f, 1.0f,
+    2*h, 2*h, 2*t,      0.0f, 1.0f,
+
+    // ================= BOTTOM (y = 0) =================
+    0.0f, 0.0f, 0.0f,   1.0f, 0.0f,
+    2*h,  0.0f, 0.0f,   0.0f, 0.0f,
+    2*h,  0.0f, 2*t,    0.0f, 1.0f,
+
+    2*h,  0.0f, 2*t,    0.0f, 1.0f,
+    0.0f, 0.0f, 2*t,    1.0f, 1.0f,
+    0.0f, 0.0f, 0.0f,   1.0f, 0.0f,
+
+    // ================= TOP (y = 2*h) =================
+    0.0f, 2*h, 0.0f,    1.0f, 0.0f,
+    2*h,  2*h, 0.0f,    0.0f, 0.0f,
+    2*h,  2*h, 2*t,     0.0f, 1.0f,
+
+    2*h,  2*h, 2*t,     0.0f, 1.0f,
+    0.0f, 2*h, 2*t,     1.0f, 1.0f,
+    0.0f, 2*h, 0.0f,    1.0f, 0.0f,
 };
     
     float floor_vertices[]={
-        0.0f, 0.0f, 0.0f,                            //top left 
-        (float)(wallsize*cols_), 0.0f, 0.0f,               //top right 
-        0.0f,(float)(wallsize*rows_),0.0f,                 //bottom left 
-        (float)(wallsize*cols_),(float)(wallsize*rows_),0.0f,    //bottom right
+        0.0f, 0.0f, 0.0f,                                       0.0f, 0.0f,     //top left 
+        (float)(wallsize*cols_), 0.0f, 0.0f,                    100.0f,0.0f,   //top right 
+        0.0f,(float)(wallsize*rows_),0.0f,                      0.0f,100.0f,  //bottom left 
+        (float)(wallsize*cols_),(float)(wallsize*rows_),0.0f ,  100.0f,100.0f   //bottom right
     };
 
     unsigned int indices[]={
@@ -116,51 +125,112 @@ int main(){
         2,3,1
     };
 
-    unsigned int VBO,wall_VAO,floor_VAO,EBO;
+    unsigned int wall_VBO,floor_VBO,wall_VAO,floor_VAO,EBO;
     glGenVertexArrays(1,&wall_VAO);
-    glGenBuffers(1,&VBO);
+    glGenVertexArrays(1,&floor_VAO);
+    glGenBuffers(1,&wall_VBO);
+    glGenBuffers(1,&floor_VBO);
     glGenBuffers(1,&EBO);
-
+    
+    //wall buffer
     glBindVertexArray(wall_VAO);
 
-    glBindBuffer(GL_ARRAY_BUFFER,VBO);
+    glBindBuffer(GL_ARRAY_BUFFER,wall_VBO);
     glBufferData(GL_ARRAY_BUFFER,sizeof(vertices),vertices,GL_STATIC_DRAW);
 
-    //glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,EBO);
-    //glBufferData(GL_ELEMENT_ARRAY_BUFFER,sizeof(indices),indices,GL_STATIC_DRAW);
-
-    glVertexAttribPointer(0,3,GL_FLOAT,GL_FALSE,3*sizeof(float),(void*)0);
+    glVertexAttribPointer(0,3,GL_FLOAT,GL_FALSE,5*sizeof(float),(void*)0);
     glEnableVertexAttribArray(0);
-    //glVertexAttribPointer(1,3,GL_FLOAT,GL_FALSE,6*sizeof(float),(void*)(3*sizeof(float)));
-    //glEnableVertexAttribArray(1);
+    glVertexAttribPointer(1,2,GL_FLOAT,GL_FALSE,5*sizeof(float),(void*)(3*sizeof(float)));
+    glEnableVertexAttribArray(1);
 
-    //VBO
+    glBindVertexArray(floor_VAO);
+    glBindBuffer(GL_ARRAY_BUFFER,floor_VBO);
+    glBufferData(GL_ARRAY_BUFFER,sizeof(floor_vertices),floor_vertices,GL_STATIC_DRAW);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,EBO);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER,sizeof(indices),indices,GL_STATIC_DRAW);
+    glVertexAttribPointer(0,3,GL_FLOAT,GL_FALSE,5*sizeof(float),(void*)0);
+    glEnableVertexAttribArray(0);
+    glVertexAttribPointer(1,2,GL_FLOAT,GL_FALSE,5*sizeof(float),(void*)(3*sizeof(float)));
+    glEnableVertexAttribArray(1);
+
+
+    
+
+    //textures
+    unsigned int walltexture;
+    glGenTextures(1,&walltexture);
+    glBindTexture(GL_TEXTURE_2D,walltexture);
+    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_NEAREST_MIPMAP_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_NEAREST);
+    int width,height,channels;
+    stbi_set_flip_vertically_on_load(true);  
+    unsigned char *data=stbi_load("../include/container2.png",&width,&height,&channels,4);
+    if (data){
+        glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA,width,height,0,GL_RGBA,GL_UNSIGNED_BYTE,data);
+        glGenerateMipmap(GL_TEXTURE_2D);
+    }
+    else std::cout << "Failed to load" <<std::endl;
+
+    stbi_image_free(data);
+
+
+    unsigned int floortexture;
+    glGenTextures(1,&floortexture);
+    glBindTexture(GL_TEXTURE_2D,floortexture);
+    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_NEAREST_MIPMAP_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_NEAREST);
+
+    stbi_set_flip_vertically_on_load(true);  
+    data=stbi_load("../include/container4.png",&width,&height,&channels,4);
+    if (data){
+        glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA,width,height,0,GL_RGBA,GL_UNSIGNED_BYTE,data);
+        glGenerateMipmap(GL_TEXTURE_2D);
+    }
+    else std::cout << "Failed to load" <<std::endl;
+
+    stbi_image_free(data);
+    
+
+
     std::vector<std::vector<int>> grid=Generate_Dungeon(100,wallsize,cellrows,cellcols,2);
     glEnable(GL_DEPTH_TEST);
-    glm::mat4 projection=glm::perspective(glm::radians(45.0f), (float)WIDTH/HEIGHT, 0.1f, 5000.0f);
 
-    glm::vec3 camerapos=glm::vec3(float(wallsize)*cols_/2.0f,float(wallsize)*rows_/2.0f,1500.0f);
-    glm::vec3 camerafront=glm::vec3(0.0f,0.0f,-1.0f);
-    glm::vec3 cameraup=glm::vec3(0.0f, 1.0f, 0.0f);
-    
+    glm::mat4 projection=glm::perspective(glm::radians(70.0f), (float)WIDTH/HEIGHT, 0.001f, 5000.0f);
+    glm::vec3 camerapos=glm::vec3(float(wallsize*1.5),float(wallsize*1.5),t);
+    glm::vec3 camerafront=glm::vec3(1.0f,0.0f,0.0f);
+    glm::vec3 worldup=glm::vec3(0.0f, 0.0f, 1.0f);
+    float yaw=0.0f;
+    float pitch=0.0f;   
+    Camera camera=Camera(camerapos,camerafront,worldup);
+   
     float dt,currentframe,lastframe;
     lastframe=SDL_GetTicks();
 
+    float sensitivity=0.1f;
 
-    float yaw=-90.0f;
-    float pitch=0.0f;
-    float sensitivity=0.001f;
+
     while (running){
 
         glClearColor(0.0f,0.0f,0.0f,1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
         shaderprogram.use();
-        glBindVertexArray(VAO);
+        shaderprogram.setInt("utexture",0);
+       
+
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D,walltexture);
+        
+
+        glBindVertexArray(wall_VAO);
         
         //glm::mat4 projection=glm::ortho(0.0f,(float)(cols_*wallsize),(float)(rows_*wallsize),0.0f,-100.0f,100.0f);
-        glm::vec3 target=camerapos+camerafront;
-        glm::mat4 view=glm::lookAt(camerapos,target,cameraup );
+        glm::mat4 view=camera.getView();
+        
         for (int i=0;i<rows_;i++){
             for (int j=0;j<cols_;j++){
                 float offsetx=(float)j*wallsize;
@@ -172,6 +242,7 @@ int main(){
                 shaderprogram.setMatrix("projection",projection);
                 shaderprogram.setMatrix("view",view);
                 if (grid[i][j]==0){
+
                     continue;
                     glm::vec3 ocolor=glm::vec3(1.0f,1.0f,1.0f);
                     shaderprogram.setVec3("ocolor",ocolor);
@@ -181,6 +252,7 @@ int main(){
                     shaderprogram.setVec3("ocolor",ocolor);
                 }
                 else if (grid[i][j]==-1){
+                    continue;
                     glm::vec3 ocolor=glm::vec3(0.0f,0.0f,1.0f);
                     shaderprogram.setVec3("ocolor",ocolor);
                 }
@@ -194,28 +266,52 @@ int main(){
             }
         }
 
+        //drawing floor
+        glBindVertexArray(floor_VAO);
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D,floortexture);
+        glm::vec3 ocolor=glm::vec3(1.0f,1.0f,1.0f);
+        shaderprogram.setVec3("ocolor",ocolor);
+        glm::mat4 model=glm::mat4(1.0f);
+        shaderprogram.setMatrix("model",model);
+        glDrawElements(GL_TRIANGLES,6,GL_UNSIGNED_INT,0);
 
+         
+        
         const bool* keys = SDL_GetKeyboardState(NULL);  
         currentframe=SDL_GetTicks();
         dt=(currentframe-lastframe)/1000.0f;
         lastframe=currentframe;
-        float cameraspeed=300.0f*dt;
+        float cameraspeed=250.0f*dt;
         
         if (keys[SDL_SCANCODE_W]) 
         {
-            camerapos+=camerafront*cameraspeed;
+            glm::vec3 vcamerapos=camera.camerapos+glm::vec3(camera.camerafront.x,0.0f,0.0f)*cameraspeed+glm::vec3(radius,0.0f,0.0f);
+            if (collision_check(vcamerapos,grid)) camera.getCameraMovementX('W',cameraspeed);
+            vcamerapos=camera.camerapos+glm::vec3(0.0f,camera.camerafront.y,0.0f)*cameraspeed+glm::vec3(0.0f,radius,0.0f);
+            if (collision_check(vcamerapos,grid)) camera.getCameraMovementY('W',cameraspeed);
         }
         
 
         if (keys[SDL_SCANCODE_S]){
-            camerapos-=camerafront*cameraspeed;
+            glm::vec3 vcamerapos=camera.camerapos-glm::vec3(camera.camerafront.x,0.0f,0.0f)*cameraspeed-glm::vec3(radius,0.0f,0.0f);
+            if (collision_check(vcamerapos,grid)) camera.getCameraMovementX('S',cameraspeed);
+            vcamerapos=camera.camerapos-glm::vec3(0.0f,camera.camerafront.y,0.0f)*cameraspeed-glm::vec3(0.0f,radius,0.0f);
+            if (collision_check(vcamerapos,grid)) camera.getCameraMovementY('S',cameraspeed);
+            
         } 
         
-        if (keys[SDL_SCANCODE_A]) camerapos-=glm::normalize(glm::cross(camerafront,cameraup))*cameraspeed;
+        if (keys[SDL_SCANCODE_A]){
+            glm::vec3 vcamerapos=camera.camerapos-glm::normalize(glm::cross(camera.camerafront,camera.worldup))*cameraspeed;
+            if (collision_check(vcamerapos,grid)) camera.getCameraMovement('A',cameraspeed);
+        } 
         
-        if (keys[SDL_SCANCODE_D]) camerapos+=glm::normalize(glm::cross(camerafront,cameraup))*cameraspeed;
+        if (keys[SDL_SCANCODE_D]){
+            glm::vec3 vcamerapos=camera.camerapos+glm::normalize(glm::cross(camera.camerafront,camera.worldup))*cameraspeed;
+            if (collision_check(vcamerapos,grid)) camera.getCameraMovement('D',cameraspeed);
+        } 
 
-        //if (keys[SDL_SCANCODE_SPACE]) camerapos+=cameraup*cameraspeed;
+        //if (keys[SDL_SCANCODE_SPACE]) camera.camerapos+=camera.worldup*cameraspeed;
 
         SDL_SetWindowRelativeMouseMode(window, true);
 
@@ -226,20 +322,16 @@ int main(){
             
             if (event.type==SDL_EVENT_QUIT) running=false;
             if (event.type==SDL_EVENT_MOUSE_MOTION){
-                yaw+=event.motion.xrel*sensitivity;
+                yaw-=event.motion.xrel*sensitivity;
                 pitch-=event.motion.yrel*sensitivity;
             }
         }
-        //if (yaw<-180.0f) yaw=-180.0f;
-        //if (yaw>0.0f) yaw=0.0f;
 
-        if (pitch >89.0f) pitch=89.0f;
-        if (pitch<-89.0f) pitch=-89.0f;
-        glm::vec3 direction=glm::vec3(1.0f);
-        direction.x=cos(pitch)*cos(yaw);
-        direction.y=sin(pitch);
-        direction.z=cos(pitch)*sin(yaw);
-        camerafront=glm::normalize(direction);
+
+        camera.getMouseMovement(yaw,pitch);
+
+
+    
 
         SDL_GL_SwapWindow(window);
     }
@@ -249,4 +341,13 @@ int main(){
     SDL_DestroyWindow(window);
     SDL_Quit();
     return 0;
+}
+
+bool collision_check(glm::vec3 camerapos,std::vector<std::vector<int>> &grid){
+    int j=(int)(camerapos.x/wallsize);
+    int i=(int)(camerapos.y/wallsize);
+    if (i<0 || i>=cols_ || j<0 || j>=rows_) return false;
+    if (grid[i][j]==1 && camerapos.z<150.0f) return false;
+    if (camerapos.z<0.0f) return false;
+    else return true;
 }

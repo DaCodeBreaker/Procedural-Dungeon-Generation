@@ -18,6 +18,7 @@ add_executable(dungeon2d
 add_executable(dungeon3d
     src/opengl_rend.cpp
     src/shader.cpp
+    src/camera.cpp
     external/glad/src/glad.c
     src/dungeon_generator_2d.cpp
 )

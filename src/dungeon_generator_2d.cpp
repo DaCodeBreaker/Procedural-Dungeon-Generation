@@ -209,7 +209,7 @@ Ddata find_connectors_and_dead_ends(std::vector<std::vector<int>> &grid,int rows
                     for(int k=0;k<neighbours.size();k++){
                         if (neighbours[k].type!=0) wallcount+=1;
                     }
-                    if (wallcount==3) dead_ends.push_back(dead_end);
+                    if (wallcount==3 && (dead_end.row!=1 || dead_end.col!=1)) dead_ends.push_back(dead_end);
                 }
             }
         }
