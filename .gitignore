@@ -1,0 +1,15 @@
+# Build output
+build/
+
+# Executables
+dungeon
+
+# Object files
+*.o
+*.o.d
+
+# CMake
+compile_commands.json
+
+# ImGui
+imgui.ini
