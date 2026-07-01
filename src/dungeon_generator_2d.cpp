@@ -1,15 +1,13 @@
 #include <dungeon_generator_2d.h>
 std::random_device rd;
 std::mt19937 rng(rd());
-int attempts=100;
-int wallsize= 5;
-int cellrows= 40;
-int cellcols=40;
-int pruneno=2;
 
-std::vector<std::vector<int>> Generate_Dungeon(int attempts,int wallsize,int cellrows,int cellcols,int pruneno){
+
+std::vector<std::vector<int>> Generate_Dungeon(int attempts,int wallsize,int cellrows,int cellcols,int pruneno){ 
+    int rows_= (cellrows*2+1);
+    int cols_= (cellcols*2+1);
     std::vector<std::vector<int>> grid(rows_,std::vector<int>(cols_,1));
-    int rid=create_rooms(grid);
+    int rid=create_rooms(grid,attempts,rows_,cols_);
     Walker walker;
     Cell curr={1,1};
     walker.history.push(curr);
@@ -23,7 +21,7 @@ std::vector<std::vector<int>> Generate_Dungeon(int attempts,int wallsize,int cel
         std::vector<char> dirs={'R','L','D','U'};
         if (!maze_end){
             int index=rng()%dirs.size();
-            while (!move(walker,grid,dirs,index)){
+            while (!move(walker,grid,dirs,index,rows_,cols_)){
                 if (dirs.empty()){
                     if (!walker.history.empty()) {
                         Cell prev=walker.history.top();
@@ -42,7 +40,7 @@ std::vector<std::vector<int>> Generate_Dungeon(int attempts,int wallsize,int cel
         }
 
         if (maze_end && !doors_end){
-            Ddata data=find_connectors_and_dead_ends(grid);
+            Ddata data=find_connectors_and_dead_ends(grid,rows_,cols_);
             std::vector<Connector> connectors=data.connectors;
             dead_ends=data.dead_ends;
             std::vector<Connector> doors=choose_doors(connectors,rid);
@@ -68,7 +66,7 @@ std::vector<std::vector<int>> Generate_Dungeon(int attempts,int wallsize,int cel
 
 
 
-bool move(Walker &walker,std::vector<std::vector<int>> &grid,std::vector<char> &posdirs,int index){
+bool move(Walker &walker,std::vector<std::vector<int>> &grid,std::vector<char> &posdirs,int index,int rows_,int cols_){
     char dir=posdirs[index];
     if (dir=='R'  && walker.col+2<cols_-1){
         if (grid[walker.row][walker.col+2]!=1){
@@ -138,7 +136,7 @@ bool move(Walker &walker,std::vector<std::vector<int>> &grid,std::vector<char> &
     posdirs.erase(posdirs.begin()+index);
     return false;
 }
-int create_rooms(std::vector<std::vector<int>> &grid){
+int create_rooms(std::vector<std::vector<int>> &grid,int attempts,int rows_,int cols_){
     int rid=2;
     for (int k=0;k<attempts;k++){
         int rwidth=7+2*(rng()%5);
@@ -179,7 +177,7 @@ void add_doors_to_tilemap(std::vector<std::vector<int>> &grid,std::vector<Connec
 }
 
 
-Ddata find_connectors_and_dead_ends(std::vector<std::vector<int>> &grid){
+Ddata find_connectors_and_dead_ends(std::vector<std::vector<int>> &grid,int rows_,int cols_){
     std::vector<Connector> connectors;
     std::vector<Cell> dead_ends;
     for (int i=1;i<rows_-1;i++){
@@ -211,7 +209,7 @@ Ddata find_connectors_and_dead_ends(std::vector<std::vector<int>> &grid){
                     for(int k=0;k<neighbours.size();k++){
                         if (neighbours[k].type!=0) wallcount+=1;
                     }
-                    if (wallcount==3) dead_ends.push_back(dead_end);
+                    if (wallcount==3 && (dead_end.row!=1 || dead_end.col!=1)) dead_ends.push_back(dead_end);
                 }
             }
         }
@@ -282,10 +280,10 @@ int finduparent(int r1,std::vector<int> &parents){
     else return parents[r1]=finduparent(parents[r1],parents);
 }
 
-void reinitialise_variables(std::vector<std::vector<int>> &grid,int &rid,Walker &walker,bool &maze_end,bool &doors_end,std::vector<Cell> &dead_ends){
+void reinitialise_variables(std::vector<std::vector<int>> &grid,int &rid,Walker &walker,bool &maze_end,bool &doors_end,std::vector<Cell> &dead_ends,int rows_,int cols_,int attempts){
     std::vector<std::vector<int>> ngrid(rows_,std::vector<int>(cols_,1));
     std::vector<Cell> ndead_ends;
-    rid=create_rooms(ngrid);
+    rid=create_rooms(ngrid,attempts,rows_,cols_);
     Walker nwalker;
     Cell curr={1,1};
     nwalker.history.push(curr);
