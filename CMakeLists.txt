@@ -2,6 +2,7 @@ cmake_minimum_required(VERSION 3.16)
 project(dungeon)
 
 find_package(SDL3 REQUIRED)
+find_package(assimp REQUIRED)
 
 add_executable(dungeon2d
     src/dungeon_rend_gen_2d.cpp
@@ -19,6 +20,8 @@ add_executable(dungeon3d
     src/opengl_rend.cpp
     src/shader.cpp
     src/camera.cpp
+    src/mesh.cpp
+    src/model.cpp
     external/glad/src/glad.c
     src/dungeon_generator_2d.cpp
 )
@@ -36,3 +39,4 @@ target_include_directories(dungeon3d PRIVATE
 
 target_link_libraries(dungeon2d PRIVATE SDL3::SDL3)
 target_link_libraries(dungeon3d PRIVATE SDL3::SDL3 GL)
+target_link_libraries(dungeon3d PRIVATE assimp::assimp)

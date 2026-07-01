@@ -10,7 +10,6 @@ class Camera{
     glm::vec3 camerapos;
     glm::vec3 camerafront;
     glm::vec3 worldup;
-
     float cameraspeed;
 
 
