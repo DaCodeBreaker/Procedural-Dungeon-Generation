@@ -3,7 +3,7 @@ std::random_device rd;
 std::mt19937 rng(rd());
 
 
-std::vector<std::vector<int>> Generate_Dungeon(int attempts,int wallsize,int cellrows,int cellcols,int pruneno){ 
+std::vector<std::vector<int>> Generate_Dungeon(int attempts,int wallsize,int cellrows,int cellcols,int pruneno,int corridorwidth){ 
     int rows_= (cellrows*2+1);
     int cols_= (cellcols*2+1);
     std::vector<std::vector<int>> grid(rows_,std::vector<int>(cols_,1));
@@ -56,8 +56,45 @@ std::vector<std::vector<int>> Generate_Dungeon(int attempts,int wallsize,int cel
             
         }
     }
-    return grid;
+    
+    return Modify_Grid(grid,corridorwidth,rows_,cols_);
 }
+
+std::vector<std::vector<int>> Modify_Grid(std::vector<std::vector<int>> &grid,int corridorwidth,int rows_,int cols_){
+    std::vector<std::vector<int>> ngrid(corridorwidth*rows_,std::vector<int>(cols_*corridorwidth,1));
+    for (int i=0;i<rows_;i++){
+        for(int j=0;j<cols_;j++){
+            if (grid[i][j]==0){
+                for(int k=0;k<corridorwidth;k++)
+                {  
+                    std::fill(ngrid[i*corridorwidth+k].begin()+j*corridorwidth, ngrid[i*corridorwidth+k].begin()+j*corridorwidth+corridorwidth, 0);
+                }
+            }
+            else if (grid[i][j]==1){
+                for(int k=0;k<corridorwidth;k++)
+                {  
+                    ngrid[i*corridorwidth+k][j*corridorwidth]=1;
+                }
+            }
+            else if (grid[i][j]==-2){
+                for(int k=0;k<corridorwidth;k++)
+                {  
+                    if (k==0) {
+                        ngrid[i*corridorwidth+k][j*corridorwidth]=-2;
+                        std::fill(ngrid[i*corridorwidth+k].begin()+j*corridorwidth+1, ngrid[i*corridorwidth+k].begin()+j*corridorwidth+corridorwidth, 2);}
+                    else std::fill(ngrid[i*corridorwidth+k].begin()+j*corridorwidth, ngrid[i*corridorwidth+k].begin()+j*corridorwidth+corridorwidth, 2);
+                }
+            }
+            else{
+                for(int k=0;k<corridorwidth;k++)
+                {  
+                    std::fill(ngrid[i*corridorwidth+k].begin()+j*corridorwidth, ngrid[i*corridorwidth+k].begin()+j*corridorwidth+corridorwidth, grid[i][j]);
+                }
+            }
+            }
+        }
+        return ngrid;
+    }
 
 
 
@@ -139,16 +176,19 @@ bool move(Walker &walker,std::vector<std::vector<int>> &grid,std::vector<char> &
 int create_rooms(std::vector<std::vector<int>> &grid,int attempts,int rows_,int cols_){
     int rid=2;
     for (int k=0;k<attempts;k++){
-        int rwidth=7+2*(rng()%5);
-        int rheight=7+2*(rng()%5);
+        int rwidth=3+2*(rng()%5);
+        int rheight=3+2*(rng()%5);
         int rstart = 3 + 2*(rng() % ((rows_ - rheight - 3)/2));
         int cstart = 3 + 2*(rng() % ((cols_ - rwidth - 3)/2));   
 
 
         bool rcreated=false;
         bool valid=true;
+        bool treasure=false;
         for (int i=rstart;i<(rstart+rheight);i++){
+            
             for (int j=cstart;j<(cstart+rwidth);j++){
+                
                 if (grid[i][j]!=1) {
                     valid=false;
                     break;
@@ -161,7 +201,12 @@ int create_rooms(std::vector<std::vector<int>> &grid,int attempts,int rows_,int 
         if (valid){
             for (int i=rstart;i<(rstart+rheight);i++){
                 for (int j=cstart;j<(cstart+rwidth);j++){
-                    grid[i][j]=rid;
+                    if(!treasure && rng()%3==1){
+                    grid[i][j]=-2;
+                    treasure=true;
+                    }
+                    
+                    else grid[i][j]=rid;
                     }   
                 }
             rid+=1;
@@ -200,7 +245,7 @@ Ddata find_connectors_and_dead_ends(std::vector<std::vector<int>> &grid,int rows
                         if (temp.region1==1) temp.region1=grid[i][j-1];
                         else temp.region2=grid[i][j-1];
                     }
-                    if (temp.region1!=temp.region2 && temp.region1!=1 && temp.region2!=1) connectors.push_back(temp);
+                    if (temp.region1!=temp.region2 && temp.region1!=1 && temp.region2!=1 && temp.region1!=-2 && temp.region2!=-2) connectors.push_back(temp);
                 }
                 if (grid[i][j]==0){
                     std::vector<Cell> neighbours=find_neighbours(grid,i,j);

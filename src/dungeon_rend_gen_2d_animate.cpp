@@ -298,7 +298,7 @@ int create_rooms(std::vector<std::vector<int>> &grid){
         int rstart = 3 + 2*(rng() % ((rows_ - rheight - 3)/2));
         int cstart = 3 + 2*(rng() % ((cols_ - rwidth - 3)/2));   
 
-
+        bool treasure=false;
         bool rcreated=false;
         bool valid=true;
         for (int i=rstart;i<(rstart+rheight);i++){
@@ -315,7 +315,13 @@ int create_rooms(std::vector<std::vector<int>> &grid){
         if (valid){
             for (int i=rstart;i<(rstart+rheight);i++){
                 for (int j=cstart;j<(cstart+rwidth);j++){
-                    grid[i][j]=rid;
+                    if(!treasure && rng()%5==1){
+                        grid[i][j]=-2;
+                        treasure=true;
+                        }
+                    
+                    else grid[i][j]=rid;
+                    
                     }   
                 }
             rid+=1;
@@ -357,6 +363,13 @@ void draw_tilemap(SDL_Renderer *renderer,std::vector<std::vector<int>> &grid){
                     SDL_RenderFillRect(renderer,&(temprect));
                     
                 }
+                else if (grid[i][j]==-2)
+                {
+                    SDL_SetRenderDrawColor(renderer,255,0,255,255); 
+                    SDL_FRect temprect={offsetx,offsety,(float)wallsize,(float)wallsize};
+                    SDL_RenderFillRect(renderer,&(temprect));
+                    
+                }
                 else{
                     SDL_SetRenderDrawColor(renderer,0,255,0,255); 
                     
@@ -389,7 +402,7 @@ Ddata find_connectors_and_dead_ends(std::vector<std::vector<int>> &grid){
                         if (temp.region1==1) temp.region1=grid[i][j-1];
                         else temp.region2=grid[i][j-1];
                     }
-                    if (temp.region1!=temp.region2 && temp.region1!=1 && temp.region2!=1) connectors.push_back(temp);
+                    if (temp.region1!=temp.region2 && temp.region1!=1 && temp.region2!=1 && temp.region1!=-2 && temp.region2!=-2 ) connectors.push_back(temp);
                 }
                 if (grid[i][j]==0){
                     std::vector<Cell> neighbours=find_neighbours(grid,i,j);

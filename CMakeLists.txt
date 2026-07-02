@@ -5,8 +5,8 @@ find_package(SDL3 REQUIRED)
 find_package(assimp REQUIRED)
 
 add_executable(dungeon2d
-    src/dungeon_rend_gen_2d.cpp
-
+    src/dungeon_rend_2d_direct.cpp
+    src/dungeon_generator_2d.cpp
     external/imgui/imgui.cpp
     external/imgui/imgui_draw.cpp
     external/imgui/imgui_tables.cpp

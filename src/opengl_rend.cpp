@@ -20,10 +20,11 @@
 #define HEIGHT 600
 #define wallsize 30
 
+int corridorwidth=3;
 int cellrows=20;
 int cellcols=20;
-int rows_ (cellrows*2+1);
-int cols_ (cellcols*2+1);
+int rows_ ((cellrows*2+1)*3);
+int cols_ ((cellcols*2+1)*3);
 float radius=0.0f;
 bool collision_check(glm::vec3 camerapos,std::vector<std::vector<int>> &grid);
 int main(){
@@ -233,11 +234,11 @@ int main(){
     
 
 
-    std::vector<std::vector<int>> grid=Generate_Dungeon(100,wallsize,cellrows,cellcols,2);
+    std::vector<std::vector<int>> grid=Generate_Dungeon(100,wallsize,cellrows,cellcols,2, corridorwidth);
     
 
     glm::mat4 projection=glm::perspective(glm::radians(70.0f), (float)WIDTH/HEIGHT, 0.001f, 5000.0f);
-    glm::vec3 camerapos=glm::vec3(float(wallsize*1.5),float(wallsize*1.5),t);
+    glm::vec3 camerapos=glm::vec3(float(wallsize*3*1.5),float(wallsize*3*1.5),t);
     glm::vec3 camerafront=glm::vec3(1.0f,0.0f,0.0f);
     glm::vec3 worldup=glm::vec3(0.0f, 0.0f, 1.0f);
     float yaw=0.0f;
@@ -245,6 +246,8 @@ int main(){
     Camera camera=Camera(camerapos,camerafront,worldup);
    
     Model flashlight("../assets/flashlight/lowPoly.obj");
+
+    Model treasure("../assets/treasure/treasure_chest.glb");
 
 
 
@@ -292,26 +295,34 @@ int main(){
                 shaderprogram.setMatrix("projection",projection);
                 shaderprogram.setMatrix("view",view);
                 if (grid[i][j]==0){
-
                     continue;
-                    glm::vec3 ocolor=glm::vec3(1.0f,1.0f,1.0f);
-                    shaderprogram.setVec3("ocolor",ocolor);
+                   
                 }
                 else if (grid[i][j]==1){
                     glm::vec3 ocolor=glm::vec3(1.0f,0.0f,0.0f);
                     shaderprogram.setVec3("ocolor",ocolor);
+                    glDrawArrays(GL_TRIANGLES,0,36);
                 }
                 else if (grid[i][j]==-1){
                     continue;
-                    glm::vec3 ocolor=glm::vec3(0.0f,0.0f,1.0f);
-                    shaderprogram.setVec3("ocolor",ocolor);
+                    
+                }
+                else if (grid[i][j]==-2){
+                    //drawing chest 
+                    model=glm::scale(model,glm::vec3(0.25f,0.25f,0.25f));
+                    shaderprogram.setMatrix("model",model);
+                    treasure.Draw(shaderprogram);
+                    glActiveTexture(GL_TEXTURE0);
+                    glBindTexture(GL_TEXTURE_2D,walltexture);
+                    glBindVertexArray(wall_VAO);
+                    continue;
                 }
                 else{
                     continue;
                     glm::vec3 ocolor=glm::vec3(0.0f,1.0f,0.0f);
                     shaderprogram.setVec3("ocolor",ocolor);
                 }
-                glDrawArrays(GL_TRIANGLES,0,36);
+                
                 
             }
         }
@@ -336,6 +347,9 @@ int main(){
         flashlight.Draw(shaderprogram);
 
         
+        
+
+
 
         //drawing floor
         glBindVertexArray(floor_VAO);

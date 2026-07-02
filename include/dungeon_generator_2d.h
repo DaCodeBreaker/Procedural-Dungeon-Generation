@@ -36,7 +36,7 @@ struct Ddata{
 };
 
 
-std::vector<std::vector<int>> Generate_Dungeon(int attempts,int wallsize,int cellrows,int cellcols,int pruneno);
+std::vector<std::vector<int>> Generate_Dungeon(int attempts,int wallsize,int cellrows,int cellcols,int pruneno, int corridorwidth);
 void reinitialise_variables(std::vector<std::vector<int>> &grid,int &rid,Walker &walker,bool &maze_end,bool &doors_end,std::vector<Cell> dead_ends,int rows_,int cols_,int attempts);
 void prune_dead(std::vector<std::vector<int>> &grid,Cell dead);
 std::vector<Cell> find_neighbours(std::vector<std::vector<int>> &grid,int i,int j);
@@ -47,3 +47,4 @@ std::vector<Connector> choose_doors(std::vector<Connector> &connectors,int rno);
 int finduparent(int r1,std::vector<int> &parents);
 void add_doors_to_tilemap(std::vector<std::vector<int>> &grid,std::vector<Connector> doors);
 Ddata find_connectors_and_dead_ends(std::vector<std::vector<int>> &grid,int rows_,int cols_);
+std::vector<std::vector<int>> Modify_Grid(std::vector<std::vector<int>> &grid,int corridorwidth,int rows_,int cols_);

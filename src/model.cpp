@@ -78,24 +78,40 @@ Mesh Model::processMesh(aiMesh *mesh,const aiScene *scene){
     {
         aiMaterial *material=scene->mMaterials[mesh->mMaterialIndex];
         
-        std::vector <Texture> diffuseMaps =loadMaterialTextures(material, aiTextureType_DIFFUSE, "texture_diffuse");
+        std::vector <Texture> diffuseMaps =loadMaterialTextures(material, aiTextureType_DIFFUSE, "texture_diffuse",scene);
         textures.insert(textures.end(), diffuseMaps.begin(), diffuseMaps.end());
-        std::vector<Texture> specularMaps = loadMaterialTextures(material, aiTextureType_SPECULAR, "texture_specular");
+    
+        if(diffuseMaps.empty())
+        {
+            std::vector<Texture> basecolMaps = loadMaterialTextures(material,aiTextureType_BASE_COLOR,"texture_diffuse",scene); //temporary
+            textures.insert(textures.end(), basecolMaps.begin(), basecolMaps.end());
+        }
+        std::vector<Texture> specularMaps = loadMaterialTextures(material, aiTextureType_SPECULAR, "texture_specular",scene); //not implemented yet 
         textures.insert(textures.end(), specularMaps.begin(), specularMaps.end());;
+        std::vector<Texture> normMaps = loadMaterialTextures(material,aiTextureType_NORMALS,"texture_normal",scene);
+        textures.insert(textures.end(), normMaps.begin(), normMaps.end());
+        
+        
+        //std::cout << "Base Color: " << material->GetTextureCount(aiTextureType_BASE_COLOR) << '\n';
+        //std::cout << "Diffuse   : " << material->GetTextureCount(aiTextureType_DIFFUSE) << '\n';
+        
     }
 
     return Mesh(vertices, indices, textures);
 
 }
 
-std::vector<Texture> Model::loadMaterialTextures(aiMaterial *mat,aiTextureType type,std::string typeName){
+std::vector<Texture> Model::loadMaterialTextures(aiMaterial *mat,aiTextureType type,std::string typeName,const aiScene *scene){
     std::vector<Texture> temp;
 
     for(unsigned int i=0;i<mat->GetTextureCount(type);i++){
         aiString str;
         mat->GetTexture(type, i, &str);
         Texture texture;
-        texture.id = TextureFromFile(str.C_Str(), directory);
+        std::string filename=std::string(str.C_Str());
+        if (filename[0]=='*') texture.id=loadEmbedded(scene,std::stoi(filename.substr(1)));
+        else texture.id = TextureFromFile(str.C_Str(), directory);
+        
         texture.type = typeName;
         texture.path = str.C_Str();
         temp.push_back(texture);
@@ -109,7 +125,7 @@ unsigned int Model::TextureFromFile(const char *path, const std::string &directo
     
     std::string filename = std::string(path);
     std::cout << "Trying to load: " << filename << '\n';
-    filename = directory + "/textures/" + filename;
+    filename = directory + "/" + filename;
 
     unsigned int textureID;
     glGenTextures(1, &textureID);
@@ -144,4 +160,43 @@ unsigned int Model::TextureFromFile(const char *path, const std::string &directo
     }
 
     return textureID;
+}
+
+unsigned int Model::loadEmbedded(const aiScene *scene,int index){
+    const aiTexture* tex = scene->mTextures[index];
+    int width,height,nrComponents;
+    unsigned int textureID;
+    glGenTextures(1, &textureID);
+    if (tex->mHeight == 0){
+        unsigned char *data=stbi_load_from_memory((unsigned char*)tex->pcData,tex->mWidth,&width,&height,&nrComponents,0);
+        if (data)
+        {
+            GLenum format;
+            if (nrComponents == 1)
+                format = GL_RED;
+            else if (nrComponents == 3)
+                format = GL_RGB;
+            else if (nrComponents == 4)
+                format = GL_RGBA;
+
+            glBindTexture(GL_TEXTURE_2D, textureID);
+            glTexImage2D(GL_TEXTURE_2D, 0, format, width, height, 0, format, GL_UNSIGNED_BYTE, data);
+            glGenerateMipmap(GL_TEXTURE_2D);
+
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+
+            stbi_image_free(data);
+        }
+        else
+        {
+            std::cout << "Texture failed to load at path:"<<std::endl;
+            stbi_image_free(data);
+        }
+
+        return textureID;
+    }
+    else return 0;
 }
