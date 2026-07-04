@@ -1,6 +1,6 @@
 #pragma once
 
-
+#include <unordered_map>
 #include <vector>
 #include <iostream>
 #include <random>
@@ -15,6 +15,14 @@ struct Cell{
     int col;
     bool visited=false;
     int type=0;
+
+};
+struct Room{
+    int type;
+    int fcount1;
+    int fcount2;
+    int fcount3;
+    int fcount4;
 
 };
 
@@ -34,7 +42,7 @@ struct Ddata{
     std::vector <Connector> connectors;
     std::vector <Cell> dead_ends;
 };
-
+extern std::mt19937 rng;
 
 std::vector<std::vector<int>> Generate_Dungeon(int attempts,int wallsize,int cellrows,int cellcols,int pruneno, int corridorwidth);
 void reinitialise_variables(std::vector<std::vector<int>> &grid,int &rid,Walker &walker,bool &maze_end,bool &doors_end,std::vector<Cell> dead_ends,int rows_,int cols_,int attempts);

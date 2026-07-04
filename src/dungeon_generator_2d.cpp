@@ -61,7 +61,12 @@ std::vector<std::vector<int>> Generate_Dungeon(int attempts,int wallsize,int cel
 }
 
 std::vector<std::vector<int>> Modify_Grid(std::vector<std::vector<int>> &grid,int corridorwidth,int rows_,int cols_){
+    std::unordered_map<int,Room> rooms;
     std::vector<std::vector<int>> ngrid(corridorwidth*rows_,std::vector<int>(cols_*corridorwidth,1));
+    int roomcur=0;
+    int cobwebcount=0;
+    int bookcasecount=0;
+    
     for (int i=0;i<rows_;i++){
         for(int j=0;j<cols_;j++){
             if (grid[i][j]==0){
@@ -85,14 +90,94 @@ std::vector<std::vector<int>> Modify_Grid(std::vector<std::vector<int>> &grid,in
                     else std::fill(ngrid[i*corridorwidth+k].begin()+j*corridorwidth, ngrid[i*corridorwidth+k].begin()+j*corridorwidth+corridorwidth, 2);
                 }
             }
-            else{
+            else if(grid[i][j]==-1){
                 for(int k=0;k<corridorwidth;k++)
                 {  
-                    std::fill(ngrid[i*corridorwidth+k].begin()+j*corridorwidth, ngrid[i*corridorwidth+k].begin()+j*corridorwidth+corridorwidth, grid[i][j]);
+                    std::fill(ngrid[i*corridorwidth+k].begin()+j*corridorwidth, ngrid[i*corridorwidth+k].begin()+j*corridorwidth+corridorwidth, -1);
                 }
             }
+            else {
+                int cw = corridorwidth;
+                int mid = cw / 2; 
+
+                // Check if this specific macro-tile is directly touching a door (-1 or -2)
+                bool nearDoor = (grid[i-1][j] == -1 || grid[i+1][j] == -1 || 
+                                grid[i][j-1] == -1 || grid[i][j+1] == -1 ||
+                                grid[i-1][j] == -2 || grid[i+1][j] == -2 || 
+                                grid[i][j-1] == -2 || grid[i][j+1] == -2);
+
+                // Check walls surrounding this specific macro-tile
+                bool topWall   = (grid[i-1][j] == 1);
+                bool botWall   = (grid[i+1][j] == 1);
+                bool leftWall  = (grid[i][j-1] == 1);
+                bool rightWall = (grid[i][j+1] == 1);
+                
+                // Is this a corner macro-tile?
+                bool isCornerCell = (topWall || botWall) && (leftWall || rightWall);
+                
+                // Is this a completely empty interior tile?
+                bool isInteriorCell = !topWall && !botWall && !leftWall && !rightWall;
+
+                for(int k=0; k<cw; k++) {  
+                    for(int l=0; l<cw; l++){
+                        if (roomcur != grid[i][j]) {
+                            roomcur = grid[i][j];
+                        }
+
+                        int tile_to_place = grid[i][j]; // Default is floor
+
+                        // ONLY place furniture if we are NOT in a door's Safe Zone
+                        if (!nearDoor) {
+                            
+                            // 1. CRates(-4): Only in the extreme corners of Corner Cells
+                            if (topWall && leftWall && k == 0 && l == 0 ) {
+                                tile_to_place = -4; 
+                            } 
+                            else if (topWall && rightWall && k == 0 && l == cw-1) {
+                                tile_to_place = -4; 
+                            } 
+                            else if (botWall && leftWall && k == cw-1 && l == 0) {
+                                tile_to_place = -4; 
+                            } 
+                            else if (botWall && rightWall && k == cw-1 && l == cw-1) {
+                                tile_to_place = -4; 
+                            }
+
+                            // 2. BOOKCASES (-3): Spaced out using a Checkerboard pattern
+                            else if (!isCornerCell && (i + j) % 2 == 0 && rooms[roomcur].fcount1 < 4) {
+                                if (topWall && k == 0 && l == mid) {
+                                    tile_to_place = -3;
+                                    rooms[roomcur].fcount1++;
+                                } 
+                                else if (botWall && k == cw-1 && l == mid) {
+                                    tile_to_place = -3;
+                                    rooms[roomcur].fcount1++;
+                                } 
+                                else if (leftWall && l == 0 && k == mid) {
+                                    tile_to_place = -3;
+                                    rooms[roomcur].fcount1++;
+                                } 
+                                else if (rightWall && l == cw-1 && k == mid) {
+                                    tile_to_place = -3;
+                                    rooms[roomcur].fcount1++;
+                                }
+                            }
+
+                            // 3. TABLES (-5): strictly limited to the center of interior cells
+                            else if (isInteriorCell && k == mid && l == mid && rooms[roomcur].fcount3 < 1) {
+                                tile_to_place = -5;
+                                rooms[roomcur].fcount3++;
+                            }
+                        }
+
+                        // Apply the chosen tile
+                        ngrid[i*cw + k][j*cw + l] = tile_to_place;
+                    }
+                }
             }
         }
+    }
+
         return ngrid;
     }
 
@@ -174,10 +259,11 @@ bool move(Walker &walker,std::vector<std::vector<int>> &grid,std::vector<char> &
     return false;
 }
 int create_rooms(std::vector<std::vector<int>> &grid,int attempts,int rows_,int cols_){
+
     int rid=2;
     for (int k=0;k<attempts;k++){
-        int rwidth=3+2*(rng()%5);
-        int rheight=3+2*(rng()%5);
+        int rwidth=3+2*(rng()%2);
+        int rheight=3+2*(rng()%2);
         int rstart = 3 + 2*(rng() % ((rows_ - rheight - 3)/2));
         int cstart = 3 + 2*(rng() % ((cols_ - rwidth - 3)/2));   
 

@@ -248,6 +248,10 @@ int main(){
     Model flashlight("../assets/flashlight/lowPoly.obj");
 
     Model treasure("../assets/treasure/treasure_chest.glb");
+    Model bookcase("../assets/bookcase/bookcase.glb");
+    Model crate("../assets/clock/crate.glb");
+    Model table("../assets/table/table2.glb");
+    
 
 
 
@@ -259,7 +263,7 @@ int main(){
 
     float sensitivity=0.1f;
     bool flash_on=false;
-  
+    float tempy=0.0f;
    
     glEnable(GL_DEPTH_TEST);
 
@@ -302,6 +306,7 @@ int main(){
                     glm::vec3 ocolor=glm::vec3(1.0f,0.0f,0.0f);
                     shaderprogram.setVec3("ocolor",ocolor);
                     glDrawArrays(GL_TRIANGLES,0,36);
+                    
                 }
                 else if (grid[i][j]==-1){
                     continue;
@@ -309,18 +314,84 @@ int main(){
                 }
                 else if (grid[i][j]==-2){
                     //drawing chest 
+                    glm::vec3 normw=glm::vec3(1.0f);
+                    if (grid[i+1][j]==1) normw=glm::vec3(float(wallsize*j),(float)(wallsize*i),0.0f)-glm::vec3(float(wallsize*j),(float)(wallsize*(i+1)),0.0f);
+                    if (grid[i-1][j]==1) normw=glm::vec3(float(wallsize*j),(float)(wallsize*i),0.0f)-glm::vec3(float(wallsize*j),(float)(wallsize*(i-1)),0.0f);
+                    if (grid[i][j+1]==1) normw=glm::vec3(float(wallsize*j),(float)(wallsize*i),0.0f)-glm::vec3(float(wallsize*(j+1)),(float)(wallsize*i),0.0f);
+                    if (grid[i][j-1]==1) normw=glm::vec3(float(wallsize*j),(float)(wallsize*i),0.0f)-glm::vec3(float(wallsize*(j-1)),(float)(wallsize*i),0.0f);
+                    normw=glm::normalize(normw);
+                    model=glm::translate(model,normw*5.0f);
                     model=glm::scale(model,glm::vec3(0.25f,0.25f,0.25f));
                     shaderprogram.setMatrix("model",model);
                     treasure.Draw(shaderprogram);
                     glActiveTexture(GL_TEXTURE0);
                     glBindTexture(GL_TEXTURE_2D,walltexture);
                     glBindVertexArray(wall_VAO);
-                    continue;
+                    
                 }
+                else if (grid[i][j]==-3){
+                    glm::vec3 normw=glm::vec3(1.0f);
+                    if (grid[i+1][j]==1) normw=glm::vec3(float(wallsize*j),(float)(wallsize*i),0.0f)-glm::vec3(float(wallsize*j),(float)(wallsize*(i+1)),0.0f);
+                    if (grid[i-1][j]==1) normw=glm::vec3(float(wallsize*j),(float)(wallsize*i),0.0f)-glm::vec3(float(wallsize*j),(float)(wallsize*(i-1)),0.0f);
+                    if (grid[i][j+1]==1) normw=glm::vec3(float(wallsize*j),(float)(wallsize*i),0.0f)-glm::vec3(float(wallsize*(j+1)),(float)(wallsize*i),0.0f);
+                    if (grid[i][j-1]==1) normw=glm::vec3(float(wallsize*j),(float)(wallsize*i),0.0f)-glm::vec3(float(wallsize*(j-1)),(float)(wallsize*i),0.0f);
+                    normw=glm::normalize(normw);
+                    float ang=atan2(normw.y,normw.x);
+                    
+                    model=glm::rotate(model,ang,glm::vec3(0.0f,0.0f,1.0f));
+                    model=glm::rotate(model,glm::radians(90.0f),glm::vec3(1.0f,0.0f,0.0f));
+                    model=glm::scale(model,glm::vec3(0.35f,0.35f,0.35f));
+                    //model=glm::translate(model,normw*tempy); need to fix the offcenter origin 
+                    shaderprogram.setMatrix("model",model);
+                    bookcase.Draw(shaderprogram);
+                    glActiveTexture(GL_TEXTURE0);
+                    glBindTexture(GL_TEXTURE_2D,walltexture);
+                    glBindVertexArray(wall_VAO);
+                }
+                else if (grid[i][j]==-4){
+                    glm::vec3 normw=glm::vec3(1.0f);
+                    if (grid[i+1][j]==1) normw=glm::vec3(float(wallsize*j),(float)(wallsize*i),0.0f)-glm::vec3(float(wallsize*j),(float)(wallsize*(i+1)),0.0f);
+                    if (grid[i-1][j]==1) normw=glm::vec3(float(wallsize*j),(float)(wallsize*i),0.0f)-glm::vec3(float(wallsize*j),(float)(wallsize*(i-1)),0.0f);
+                    if (grid[i][j+1]==1) normw=glm::vec3(float(wallsize*j),(float)(wallsize*i),0.0f)-glm::vec3(float(wallsize*(j+1)),(float)(wallsize*i),0.0f);
+                    if (grid[i][j-1]==1) normw=glm::vec3(float(wallsize*j),(float)(wallsize*i),0.0f)-glm::vec3(float(wallsize*(j-1)),(float)(wallsize*i),0.0f);
+                    normw=glm::normalize(normw);
+                   
+                    model=glm::scale(model,glm::vec3(20.0f,20.0f,20.0f));
+                    model=glm::translate(model,glm::vec3(0.0f,0.0f,1.0f)); //need to fix the offcenter origin 
+                    shaderprogram.setMatrix("model",model);
+
+               
+                    crate.Draw(shaderprogram);
+                    
+                    glActiveTexture(GL_TEXTURE0);
+                    glBindTexture(GL_TEXTURE_2D,walltexture);
+                    glBindVertexArray(wall_VAO);
+                }
+                else if (grid[i][j]==-5){
+                    glm::vec3 normw=glm::vec3(1.0f);
+                    if (grid[i+1][j]==1) normw=glm::vec3(float(wallsize*j),(float)(wallsize*i),0.0f)-glm::vec3(float(wallsize*j),(float)(wallsize*(i+1)),0.0f);
+                    if (grid[i-1][j]==1) normw=glm::vec3(float(wallsize*j),(float)(wallsize*i),0.0f)-glm::vec3(float(wallsize*j),(float)(wallsize*(i-1)),0.0f);
+                    if (grid[i][j+1]==1) normw=glm::vec3(float(wallsize*j),(float)(wallsize*i),0.0f)-glm::vec3(float(wallsize*(j+1)),(float)(wallsize*i),0.0f);
+                    if (grid[i][j-1]==1) normw=glm::vec3(float(wallsize*j),(float)(wallsize*i),0.0f)-glm::vec3(float(wallsize*(j-1)),(float)(wallsize*i),0.0f);
+                    normw=glm::normalize(normw);
+                    //float ang=atan2(normw.x,normw.y);
+                    //model=glm::translate(model, normw*6.0f);
+                    //model=glm::rotate(model,ang,glm::vec3(0.0f,0.0f,1.0f));
+                    //model=glm::rotate(model,glm::radians(90.0f),glm::vec3(1.0f,0.0f,0.0f));
+                    model=glm::scale(model,glm::vec3(0.4f,0.4f,0.4f));
+                    //model=glm::translate(model,normw*tempy); need to fix the offcenter origin 
+                    shaderprogram.setMatrix("model",model);
+
+               
+                    table.Draw(shaderprogram);
+                    
+                    glActiveTexture(GL_TEXTURE0);
+                    glBindTexture(GL_TEXTURE_2D,walltexture);
+                    glBindVertexArray(wall_VAO);
+                }
+
                 else{
                     continue;
-                    glm::vec3 ocolor=glm::vec3(0.0f,1.0f,0.0f);
-                    shaderprogram.setVec3("ocolor",ocolor);
                 }
                 
                 
@@ -341,11 +412,18 @@ int main(){
         model=glm::scale(model,glm::vec3(2.0f,2.0f,2.0f));
         shaderprogram.setMatrix("model",model);
         shaderprogram.setVec3("lightpos",lightpos);
-    ;
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D,temptorch);
         flashlight.Draw(shaderprogram);
 
+        //test
+        model=glm::mat4(1.0);
+        model=glm::translate(model,camerapos);
+       //model=glm::rotate(model,glm::radians(90.0f),glm::vec3(1.0f,0.0f,0.0f));
+        model=glm::scale(model,glm::vec3(20.0f,20.0f,20.0f));
+        shaderprogram.setMatrix("model",model);
+        crate.Draw(shaderprogram);
+        
         
         
 
@@ -396,6 +474,14 @@ int main(){
             glm::vec3 vcamerapos=camera.camerapos+glm::normalize(glm::cross(camera.camerafront,camera.worldup))*cameraspeed;
             if (collision_check(vcamerapos,grid)) camera.getCameraMovement('D',cameraspeed);
         } 
+        if (keys[SDL_SCANCODE_B]){
+            tempy+=1;
+            std::cout<<tempy<<std::endl;
+        } 
+        if (keys[SDL_SCANCODE_V]){
+            tempy-=1;
+            std::cout<<tempy<<std::endl;
+        }   
 
          
         

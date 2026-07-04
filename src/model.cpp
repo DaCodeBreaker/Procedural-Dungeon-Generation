@@ -49,11 +49,18 @@ Mesh Model::processMesh(aiMesh *mesh,const aiScene *scene){
         temp.y=mesh->mVertices[i].y;
         temp.z=mesh->mVertices[i].z;
         vertex.Position=temp;
-
-        temp.x=mesh->mNormals[i].x;
-        temp.y=mesh->mNormals[i].y;
-        temp.z=mesh->mNormals[i].z;
-        vertex.Normal=temp;
+        if (mesh->HasNormals()) {
+            temp.x = mesh->mNormals[i].x;
+            temp.y = mesh->mNormals[i].y;
+            temp.z = mesh->mNormals[i].z;
+            vertex.Normal = temp;
+        } 
+        else {
+            // Fallback normal so your shader doesn't freak out
+            vertex.Normal = glm::vec3(0.0f, 1.0f, 0.0f); 
+        }
+                
+       
         if(mesh->mTextureCoords[0]) // does the mesh contain texture coordinates?
         {
             glm::vec2 vec;
@@ -115,7 +122,7 @@ std::vector<Texture> Model::loadMaterialTextures(aiMaterial *mat,aiTextureType t
         texture.type = typeName;
         texture.path = str.C_Str();
         temp.push_back(texture);
-        std::cout << "Assimp path: " << str.C_Str() << '\n';
+        //std::cout << "Assimp path: " << str.C_Str() << '\n';
         
     }
     return temp;

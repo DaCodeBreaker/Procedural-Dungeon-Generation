@@ -182,6 +182,27 @@ void draw_tilemap(SDL_Renderer *renderer,std::vector<std::vector<int>> &grid){
                     SDL_RenderFillRect(renderer,&(temprect));
                     
                 }
+                else if (grid[i][j]==-3)
+                {
+                    SDL_SetRenderDrawColor(renderer,255,255,0,255); 
+                    SDL_FRect temprect={offsetx,offsety,(float)wallsize,(float)wallsize};
+                    SDL_RenderFillRect(renderer,&(temprect));
+                    
+                }
+                else if (grid[i][j]==-4)
+                {
+                    SDL_SetRenderDrawColor(renderer,150,100,50,255); 
+                    SDL_FRect temprect={offsetx,offsety,(float)wallsize,(float)wallsize};
+                    SDL_RenderFillRect(renderer,&(temprect));
+                    
+                }
+                else if (grid[i][j]==-5)
+                {
+                    SDL_SetRenderDrawColor(renderer,200,150,150,255); 
+                    SDL_FRect temprect={offsetx,offsety,(float)wallsize,(float)wallsize};
+                    SDL_RenderFillRect(renderer,&(temprect));
+                    
+                }
                 else{
                     SDL_SetRenderDrawColor(renderer,0,255,0,255); 
                     
